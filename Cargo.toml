@@ -1,0 +1,38 @@
+[package]
+name = "mobaterm"
+version = "0.2.1"
+edition = "2021"
+description = "MobaXterm-style SSH/SFTP desktop terminal written in Rust"
+license = "MIT"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+egui = "0.31"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "fs", "io-util"] }
+russh = "0.45"
+russh-sftp = "2"
+alacritty_terminal = "0.24"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+directories = "6"
+keyring = "3"
+rfd = "0.15"
+anyhow = "1"
+uuid = { version = "1", features = ["v4"] }
+crossbeam-channel = "0.5"
+base64 = "0.22"
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+incremental = false
+
+[profile.dev]
+opt-level = 1
+debug = 0
+incremental = true
