@@ -2,16 +2,16 @@ Unicode True
 !include "MUI2.nsh"
 
 Name "MobaTerm"
-OutFile "dist\MobaTerm-Rust-Setup-0.2.2.exe"
+OutFile "dist\MobaTerm-Rust-Setup-0.2.3.exe"
 InstallDir "$LOCALAPPDATA\Programs\MobaTerm"
 InstallDirRegKey HKCU "Software\MobaTerm" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
-VIProductVersion "0.2.2.0"
+VIProductVersion "0.2.3.0"
 VIAddVersionKey "ProductName" "MobaTerm"
 VIAddVersionKey "FileDescription" "MobaTerm Rust SSH/SFTP terminal installer"
-VIAddVersionKey "FileVersion" "0.2.2"
+VIAddVersionKey "FileVersion" "0.2.3"
 
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_WELCOME
@@ -33,9 +33,9 @@ Section "MobaTerm" SecMain
   File "target\x86_64-pc-windows-gnu\release\mobaterm.exe"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\MobaTerm" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MobaTerm" "DisplayName" "MobaTerm 0.2.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MobaTerm" "DisplayName" "MobaTerm 0.2.3"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MobaTerm" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MobaTerm" "DisplayVersion" "0.2.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MobaTerm" "DisplayVersion" "0.2.3"
   CreateDirectory "$SMPROGRAMS\MobaTerm"
   CreateShortcut "$SMPROGRAMS\MobaTerm\MobaTerm.lnk" "$INSTDIR\mobaterm.exe"
   CreateShortcut "$DESKTOP\MobaTerm.lnk" "$INSTDIR\mobaterm.exe"

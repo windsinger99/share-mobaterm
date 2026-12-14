@@ -98,6 +98,35 @@ impl Terminal {
         self.feed(b"\x1b[2J\x1b[H");
     }
 
+    pub fn select_line(&mut self, point: Point) {
+        self.selection = Some((
+            Point::new(point.line, Column(0)),
+            Point::new(point.line, Column(self.cols.saturating_sub(1))),
+        ));
+    }
+
+    pub fn select_word(&mut self, point: Point) {
+        let grid = self.term.grid();
+        let row = &grid[point.line];
+        let is_word = |c: char| c.is_alphanumeric() || "_-./~:@".contains(c);
+        if !is_word(row[point.column].c) {
+            self.selection = Some((point, point));
+            return;
+        }
+        let mut start = point.column.0;
+        while start > 0 && is_word(row[Column(start - 1)].c) {
+            start -= 1;
+        }
+        let mut end = point.column.0;
+        while end + 1 < self.cols && is_word(row[Column(end + 1)].c) {
+            end += 1;
+        }
+        self.selection = Some((
+            Point::new(point.line, Column(start)),
+            Point::new(point.line, Column(end)),
+        ));
+    }
+
     pub fn selected_text(&self) -> Option<String> {
         let (start, end) = self.selection?;
         let (start, end) = order_points(start, end);
@@ -477,7 +506,17 @@ pub fn show_terminal(
             }
         }
     }
-    if response.clicked() {
+    if response.triple_clicked() {
+        if let Some(pos) = response.interact_pointer_pos() {
+            terminal.select_line(pos_to_point(pos));
+        }
+        response.request_focus();
+    } else if response.double_clicked() {
+        if let Some(pos) = response.interact_pointer_pos() {
+            terminal.select_word(pos_to_point(pos));
+        }
+        response.request_focus();
+    } else if response.clicked() {
         terminal.selection = None;
         response.request_focus();
     }
@@ -496,6 +535,8 @@ pub fn show_terminal(
     // 키보드 입력
     let mut input = Vec::new();
     let mut copy_text = None;
+    let mut copy_cursor_line = false;
+    let mut extend_keys: Vec<egui::Key> = Vec::new();
     if focused || response.has_focus() {
         let app_cursor = mode.contains(TermMode::APP_CURSOR);
         let bracketed = mode.contains(TermMode::BRACKETED_PASTE);
@@ -526,6 +567,27 @@ pub fn show_terminal(
                         modifiers,
                         ..
                     } => {
+                        // Ctrl+Shift+L: 커서가 있는 줄 복사
+                        if modifiers.ctrl && modifiers.shift && *key == egui::Key::L {
+                            copy_cursor_line = true;
+                            continue;
+                        }
+                        // Shift+방향키/Home/End: 키보드 선택 확장
+                        if modifiers.shift
+                            && !modifiers.ctrl
+                            && matches!(
+                                key,
+                                egui::Key::ArrowLeft
+                                    | egui::Key::ArrowRight
+                                    | egui::Key::ArrowUp
+                                    | egui::Key::ArrowDown
+                                    | egui::Key::Home
+                                    | egui::Key::End
+                            )
+                        {
+                            extend_keys.push(*key);
+                            continue;
+                        }
                         // Ctrl+C: 선택한 텍스트가 있으면 복사, 없으면 실행 중단(^C)
                         // Ctrl+Shift+C: 복사, Ctrl+Shift+V: 붙여넣기
                         if modifiers.ctrl && *key == egui::Key::C {
@@ -556,6 +618,29 @@ pub fn show_terminal(
                 }
             }
         });
+    }
+
+    if copy_cursor_line {
+        terminal.select_line(cursor.point);
+        copy_text = terminal.selected_text();
+    }
+    for key in extend_keys {
+        let (anchor, end) = terminal
+            .selection
+            .unwrap_or((cursor.point, cursor.point));
+        let mut line = end.line.0;
+        let mut col = end.column.0 as i32;
+        match key {
+            egui::Key::ArrowLeft => col -= 1,
+            egui::Key::ArrowRight => col += 1,
+            egui::Key::ArrowUp => line -= 1,
+            egui::Key::ArrowDown => line += 1,
+            egui::Key::Home => col = 0,
+            egui::Key::End => col = terminal.cols.saturating_sub(1) as i32,
+            _ => {}
+        }
+        let col = col.clamp(0, terminal.cols.saturating_sub(1) as i32) as usize;
+        terminal.selection = Some((anchor, Point::new(Line(line), Column(col))));
     }
 
     TermViewResult {
@@ -679,6 +764,10 @@ mod tests {
         term.feed(b"hello\r\n\x1b[31mred\x1b[0m world");
         term.selection = Some((Point::new(Line(0), Column(0)), Point::new(Line(0), Column(4))));
         assert_eq!(term.selected_text().as_deref(), Some("hello"));
+        term.select_line(Point::new(Line(1), Column(2)));
+        assert_eq!(term.selected_text().as_deref(), Some("red world"));
+        term.select_word(Point::new(Line(1), Column(5)));
+        assert_eq!(term.selected_text().as_deref(), Some("world"));
         assert!(term.resize(40, 10));
         assert!(!term.resize(40, 10));
     }

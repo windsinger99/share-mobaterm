@@ -440,7 +440,7 @@ impl App {
                     }
                 });
                 ui.menu_button("도움말", |ui| {
-                    ui.label("MobaTerm 0.2.2 (Rust)");
+                    ui.label("MobaTerm 0.2.3 (Rust)");
                     ui.label("MobaXterm 스타일 SSH/SFTP 클라이언트");
                 });
             });
