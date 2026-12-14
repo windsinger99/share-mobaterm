@@ -1,11 +1,12 @@
 [package]
 name = "mobaterm"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "MobaXterm-style SSH/SFTP desktop terminal written in Rust"
 license = "MIT"
 
 [dependencies]
+arboard = "3"
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
 egui = "0.31"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "fs", "io-util"] }

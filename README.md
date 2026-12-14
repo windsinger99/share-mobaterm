@@ -43,7 +43,7 @@ cargo build --release --target x86_64-pc-windows-gnu
 - 탭 터미널 + SFTP 브라우저 동시 표시
 - 명령 매크로, 포트 확인, DNS 조회, SSH 키 생성 (Ed25519/RSA 4096)
 - 터미널 테마(어둡게/밝게), 글자 크기, 스크롤백 설정
-- 마우스 선택 복사, 붙여넣기 (bracketed paste 지원), 스크롤백 탐색
+- 마우스 선택 후 Ctrl+C 복사 (선택 없으면 실행 중단), Ctrl+Shift+C/V 복사·붙여넣기, 스크롤백 탐색
 
 ## 제한
 

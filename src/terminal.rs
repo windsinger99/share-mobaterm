@@ -526,6 +526,28 @@ pub fn show_terminal(
                         modifiers,
                         ..
                     } => {
+                        // Ctrl+C: 선택한 텍스트가 있으면 복사, 없으면 실행 중단(^C)
+                        // Ctrl+Shift+C: 복사, Ctrl+Shift+V: 붙여넣기
+                        if modifiers.ctrl && *key == egui::Key::C {
+                            if modifiers.shift || selected.is_some() {
+                                copy_text = selected.clone();
+                                continue;
+                            }
+                        }
+                        if modifiers.ctrl && modifiers.shift && *key == egui::Key::V {
+                            if let Ok(mut cb) = arboard::Clipboard::new() {
+                                if let Ok(text) = cb.get_text() {
+                                    if bracketed {
+                                        input.extend_from_slice(b"\x1b[200~");
+                                        input.extend_from_slice(text.as_bytes());
+                                        input.extend_from_slice(b"\x1b[201~");
+                                    } else {
+                                        input.extend_from_slice(text.as_bytes());
+                                    }
+                                }
+                            }
+                            continue;
+                        }
                         if let Some(bytes) = key_bytes(*key, *modifiers, app_cursor) {
                             input.extend_from_slice(&bytes);
                         }

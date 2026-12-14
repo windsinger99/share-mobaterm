@@ -2224,10 +2224,11 @@ dependencies = [
 
 [[package]]
 name = "mobaterm"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "alacritty_terminal",
  "anyhow",
+ "arboard",
  "async-trait",
  "base64",
  "chrono",
