@@ -860,14 +860,6 @@ impl App {
                     if let Some(text) = result.copy_text {
                         ctx.copy_text(text);
                     }
-                    // 우클릭 메뉴
-                    let tab = &mut self.tabs[index];
-                    ui.ctx().input(|i| {
-                        if i.pointer.secondary_clicked() {
-                            // 선택 텍스트 복사
-                        }
-                    });
-                    let _ = tab;
                 }
             }
         });

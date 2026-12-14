@@ -43,6 +43,7 @@ pub struct Terminal {
     pub rows: usize,
     selection: Option<(Point, Point)>,
     selecting: bool,
+    context_point: Option<Point>,
 }
 
 impl Terminal {
@@ -62,6 +63,7 @@ impl Terminal {
             rows: size.screen_lines,
             selection: None,
             selecting: false,
+            context_point: None,
         }
     }
 
@@ -480,10 +482,11 @@ pub fn show_terminal(
     }
 
     // 마우스 선택
+    let term_rows = terminal.rows as i32;
     let pos_to_point = |pos: Pos2| -> Point {
         let col = (((pos.x - rect.left()) / char_w).floor() as i32).clamp(0, cols as i32 - 1);
         let line = (((pos.y - rect.top()) / row_h).floor() as i32 - display_offset)
-            .clamp(-(terminal.rows as i32), terminal.rows as i32);
+            .clamp(-term_rows, term_rows);
         Point::new(Line(line), Column(col as usize))
     };
     if response.drag_started() {
@@ -518,6 +521,12 @@ pub fn show_terminal(
         response.request_focus();
     } else if response.clicked() {
         terminal.selection = None;
+        response.request_focus();
+    }
+    if response.secondary_clicked() {
+        if let Some(pos) = response.interact_pointer_pos() {
+            terminal.context_point = Some(pos_to_point(pos));
+        }
         response.request_focus();
     }
 
@@ -641,6 +650,57 @@ pub fn show_terminal(
         }
         let col = col.clamp(0, terminal.cols.saturating_sub(1) as i32) as usize;
         terminal.selection = Some((anchor, Point::new(Line(line), Column(col))));
+    }
+
+    // 우클릭 메뉴: 복사 / 이 줄 복사 / 붙여넣기
+    #[derive(Clone, Copy)]
+    enum MenuAction {
+        Copy,
+        CopyLine,
+        Paste,
+    }
+    let mut menu_action: Option<MenuAction> = None;
+    let has_selection = terminal.selected_text().is_some();
+    response.context_menu(|ui| {
+        if ui
+            .add_enabled(has_selection, egui::Button::new("복사 (Ctrl+C)"))
+            .clicked()
+        {
+            menu_action = Some(MenuAction::Copy);
+            ui.close_menu();
+        }
+        if ui.button("이 줄 복사").clicked() {
+            menu_action = Some(MenuAction::CopyLine);
+            ui.close_menu();
+        }
+        if ui.button("붙여넣기 (Ctrl+Shift+V)").clicked() {
+            menu_action = Some(MenuAction::Paste);
+            ui.close_menu();
+        }
+    });
+    match menu_action {
+        Some(MenuAction::Copy) => {
+            copy_text = terminal.selected_text();
+        }
+        Some(MenuAction::CopyLine) => {
+            let point = terminal.context_point.unwrap_or(cursor.point);
+            terminal.select_line(point);
+            copy_text = terminal.selected_text();
+        }
+        Some(MenuAction::Paste) => {
+            if let Ok(mut cb) = arboard::Clipboard::new() {
+                if let Ok(text) = cb.get_text() {
+                    if mode.contains(TermMode::BRACKETED_PASTE) {
+                        input.extend_from_slice(b"\x1b[200~");
+                        input.extend_from_slice(text.as_bytes());
+                        input.extend_from_slice(b"\x1b[201~");
+                    } else {
+                        input.extend_from_slice(text.as_bytes());
+                    }
+                }
+            }
+        }
+        None => {}
     }
 
     TermViewResult {

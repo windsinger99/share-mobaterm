@@ -1,6 +1,6 @@
 [package]
 name = "mobaterm"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2021"
 description = "MobaXterm-style SSH/SFTP desktop terminal written in Rust"
 license = "MIT"
